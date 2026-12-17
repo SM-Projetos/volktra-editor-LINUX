@@ -10,7 +10,9 @@
   "scripts": {
     "interface": "node interface/servidor.mjs",
     "verificar": "node motor/instalar.mjs",
-    "test": "node --test interface/youtube/testes motor/testes"
+    "test": "node --test interface/youtube/testes motor/testes",
+    "start:linux": "bash ./abrir-volktraeditor.sh",
+    "setup:linux": "bash ./instalar-linux.sh"
   },
   "dependencies": {
     "@huggingface/transformers": "3.8.1",
