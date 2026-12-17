@@ -378,7 +378,8 @@ function janelaLinux(tipo) {
     : [['kdialog', ['--title', titulo, '--getopenfilename', os.homedir(), 'Pacote VolktraEditor (*.zip)']], ['zenity', ['--file-selection', '--title', titulo, '--file-filter=Pacote VolktraEditor | *.zip']]];
   for (const [comando, args] of opcoes) {
     const r = spawnSync(comando, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], shell: false });
-    if (!r.error && r.status === 0 && r.stdout.trim()) return r.stdout.trim();
+    if (r.error) continue; // tenta o seletor alternativo apenas se o comando não existir
+    if (r.status === 0) return r.stdout.trim() || null; // cancelamento do usuário não abre outro diálogo
   }
   return null;
 }
