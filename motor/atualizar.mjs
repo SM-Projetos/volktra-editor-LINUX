@@ -18,7 +18,7 @@
 //       projetos\atualizacao-<versão>\seu\ (+ original\ = como veio) para o Claude trazer as mudanças de volta.
 //   - arquivo que saiu do programa só é apagado se ninguém mexeu nele. fontes\fontes.json é mesclado.
 //   - antes de trocar, guarda o que estava em %APPDATA%\VolktraEditor\atualizacao\backup-<de>-para-<para>\;
-//     se algo falhar no meio, desfaz sozinho. package-lock.json mudou → roda "npm.cmd ci".
+//     se algo falhar no meio, desfaz sozinho. package-lock.json mudou → roda "npm ci" (ou "npm.cmd ci" no Windows).
 // =====================================================================================
 import fs from 'node:fs';
 import os from 'node:os';
