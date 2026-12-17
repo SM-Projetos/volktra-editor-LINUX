@@ -144,8 +144,12 @@ export function garantirIcone({ RAIZ, ffmpeg, platform = process.platform }) {
   return r2.status === 0 ? { ico, png } : null;
 }
 
-function escaparDesktop(valor) {
+function escaparArgumentoExec(valor) {
   return String(valor).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/%/g, '%%');
+}
+
+function escaparValorDesktop(valor) {
+  return String(valor).replace(/\\/g, '\\\\').replace(/[\\r\\n]/g, '');
 }
 
 /** Cria atalho no menu do Linux ou na Área de Trabalho do Windows. */
@@ -165,8 +169,8 @@ export function criarAtalho({
       'Type=Application',
       'Name=VolktraEditor',
       'Comment=Editor de vídeos local',
-      `Exec="${escaparDesktop(execPath)}" "${escaparDesktop(script)}" --janela`,
-      `Path=${escaparDesktop(RAIZ)}`,
+      `Exec="${escaparArgumentoExec(execPath)}" "${escaparArgumentoExec(script)}" --janela`,
+      `Path=${escaparValorDesktop(RAIZ)}`,
       `Icon=${ico || path.join(RAIZ, 'interface', 'icone.png')}`,
       'Terminal=false',
       'Categories=AudioVideo;Video;AudioVideoEditing;',
