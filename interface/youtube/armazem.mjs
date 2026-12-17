@@ -23,7 +23,7 @@ export function pastaDados({
   const p = env.VOLKTRA_YT_DADOS
     || padraoWindowsSemAppData
     || path.join(obterDiretoriosUsuario({ env, platform, home }).data, 'youtube');
-  fs.mkdirSync(p, { recursive: true });
+  fs.mkdirSync(p, { recursive: true, mode: 0o700 });
   return p;
 }
 
