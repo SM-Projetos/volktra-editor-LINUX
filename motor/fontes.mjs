@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { catalogoFontesKit } from './premium.mjs';
 
 export const PASTA_FONTES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'fontes');
-export const FONTE_PADRAO = 'ariblk.ttf'; // Arial Black — padrão aprovado em 08/11/2026
+export const FONTE_PADRAO = process.platform === 'win32' ? 'ariblk.ttf' : 'montserrat-900.ttf'; // Arial Black no Windows; Montserrat OFL nas plataformas Unix
 const ARQ_CATALOGO = path.join(PASTA_FONTES, 'fontes.json');
 const EXT = ['.ttf', '.otf'];
 
