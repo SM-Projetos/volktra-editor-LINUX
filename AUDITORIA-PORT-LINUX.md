@@ -275,3 +275,20 @@ O módulo `interface/youtube/armazem.mjs` agora importa a camada central `motor/
 Foi adicionado `interface/youtube/testes/armazem.test.mjs` com três testes para seleção de caminho Linux, override personalizado e fallback XDG. O script `npm test` já inclui essa pasta de testes, portanto não precisou de alteração adicional.
 
 **Limite:** nenhum banco existente é movido. A abertura real do SQLite e a persistência de dados ainda precisam ser validadas em execução com Node 22.13 ou superior.
+
+
+## 10. Integração inicial dos diretórios — armazenamento YouTube
+
+**Estado: implementado; testes não executados.**
+
+O módulo `interface/youtube/armazem.mjs` agora usa a camada central `motor/plataforma.mjs` para determinar o diretório padrão de dados:
+- Linux: `$XDG_DATA_HOME/VolktraEditor/youtube`, com fallback para `~/.local/share/VolktraEditor/youtube`.
+- Windows: mantém `%APPDATA%/VolktraEditor/youtube` quando `APPDATA` está definido. O fallback histórico `~/.config/VolktraEditor/youtube` também foi preservado quando `APPDATA` não existe.
+- macOS: usa o diretório de dados calculado pela camada multiplataforma.
+- `VOLKTRA_YT_DADOS` continua tendo precedência para testes e instalações personalizadas.
+
+A criação da pasta passou a solicitar permissão `0700` em sistemas POSIX. Essa opção não altera permissões de diretórios já existentes e é ignorada pelo Windows.
+
+Foi adicionado `interface/youtube/testes/diretorios.test.mjs` para cobrir XDG, fallback Linux, caminho personalizado e preservação do caminho Windows quando aplicável.
+
+**Limites:** os testes não foram executados. A preservação do caminho Windows foi coberta por um teste condicionado ao Windows, mas ainda não executado neste ambiente. A migração de bancos já existentes não é necessária para o caminho Windows padrão; instalações Linux anteriores ainda não existem como versão suportada. A área YouTube continua exigindo Node 22.13 ou superior conforme a implementação existente.
