@@ -1,49 +1,104 @@
-// VolktraEditor — abrir como PROGRAMA (janela própria), e não como aba do navegador.
-// Usa o "modo aplicativo" do Edge (ou Chrome): janela sem abas e sem barra de endereço, com perfil próprio em
-// %APPDATA%\VolktraEditor\janela (não mistura com o navegador do usuário; lembra tamanho e posição da janela).
-// Também: vigia se a janela foi fechada (a página manda um "estou aqui" a cada 4 s) para o programa fechar junto,
-// e cria o ícone + o atalho na Área de Trabalho.
+// VolktraEditor — abertura da interface como janela de aplicativo.
+// Windows: Edge/Chrome, perfil próprio e atalho .lnk.
+// Linux: Chromium/Chrome/Edge, perfil em XDG_CONFIG_HOME e atalho .desktop no menu de aplicativos.
+// macOS: Chrome/Edge e abertura pelo navegador padrão quando não houver navegador compatível.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync, execFile } from 'node:child_process';
+import { obterDiretoriosUsuario } from '../motor/plataforma.mjs';
 
-export const PASTA_APP = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'VolktraEditor');
+const diretorios = obterDiretoriosUsuario();
+export const PASTA_APP = process.platform === 'win32' && !process.env.APPDATA
+  ? path.join(os.homedir(), '.config', 'VolktraEditor')
+  : diretorios.config;
 
-/** Edge (vem com o Windows) ou Chrome — pelos lugares padrão de instalação (variáveis do Windows, sem caminho fixo) */
-export function acharNavegador() {
-  const bases = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
-  const candidatos = [];
-  for (const b of bases) candidatos.push(path.join(b, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
-  for (const b of bases) candidatos.push(path.join(b, 'Google', 'Chrome', 'Application', 'chrome.exe'));
-  return candidatos.find((c) => fs.existsSync(c)) || null;
+function executavelNoPath(nomes, { env = process.env, platform = process.platform, existsSync = fs.existsSync } = {}) {
+  const extensoes = platform === 'win32'
+    ? (env.PATHEXT || '.EXE;.CMD;.BAT').split(';')
+    : [''];
+  for (const pasta of String(env.PATH || '').split(path.delimiter).filter(Boolean)) {
+    for (const nome of nomes) {
+      for (const ext of extensoes) {
+        const candidato = path.join(pasta, nome + ext);
+        if (!existsSync(candidato)) continue;
+        if (platform === 'win32') return candidato;
+        try { fs.accessSync(candidato, fs.constants.X_OK); return candidato; } catch {}
+      }
+    }
+  }
+  return null;
 }
 
-/** abre a interface numa janela de programa. Sem Edge/Chrome: abre no navegador padrão (como antes) */
-export function abrirJanela(url, { log = () => {} } = {}) {
-  const exe = acharNavegador();
-  if (!exe) { abrirNoNavegadorPadrao(url); log('Edge/Chrome não encontrado: abri no navegador padrão.'); return false; }
-  const perfil = path.join(PASTA_APP, 'janela');
+/** Edge/Chrome no Windows; Chromium, Chrome ou Edge no Linux/macOS. */
+export function acharNavegador({ platform = process.platform, env = process.env, existsSync = fs.existsSync } = {}) {
+  if (platform === 'win32') {
+    const bases = [env['ProgramFiles(x86)'], env.ProgramFiles, env.LOCALAPPDATA].filter(Boolean);
+    const candidatos = [];
+    for (const b of bases) candidatos.push(path.join(b, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
+    for (const b of bases) candidatos.push(path.join(b, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+    return candidatos.find(existsSync) || executavelNoPath(['msedge', 'chrome'], { env, platform, existsSync });
+  }
+
+  const nomes = platform === 'darwin'
+    ? ['Google Chrome', 'Microsoft Edge', 'Chromium', 'google-chrome', 'microsoft-edge', 'chromium']
+    : ['chromium', 'chromium-browser', 'google-chrome-stable', 'google-chrome', 'microsoft-edge-stable', 'microsoft-edge'];
+  const candidatos = platform === 'darwin'
+    ? [
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+        '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+        '/Applications/Chromium.app/Contents/MacOS/Chromium',
+        ...nomes.slice(3).map((n) => n),
+      ]
+    : [];
+  for (const candidato of candidatos) if (path.isAbsolute(candidato) && existsSync(candidato)) return candidato;
+  return executavelNoPath(nomes, { env, platform, existsSync });
+}
+
+/** Abre a URL no navegador padrão do sistema. */
+export function abrirNoNavegadorPadrao(url, { platform = process.platform } = {}) {
+  const comando = platform === 'win32' ? 'rundll32'
+    : platform === 'darwin' ? 'open' : 'xdg-open';
+  const args = platform === 'win32' ? ['url.dll,FileProtocolHandler', url] : [url];
+  const processo = execFile(comando, args, { windowsHide: true });
+  processo.on('error', () => {});
+  return processo;
+}
+
+/** Abre a interface em modo aplicativo, sem abas nem barra de endereço. */
+export function abrirJanela(url, { log = () => {}, platform = process.platform, env = process.env, home = os.homedir() } = {}) {
+  const exe = acharNavegador({ platform, env });
+  if (!exe) {
+    abrirNoNavegadorPadrao(url, { platform });
+    log('Chromium/Chrome/Edge não encontrado: abri no navegador padrão.');
+    return false;
+  }
+  const pastaApp = platform === 'win32' && !env.APPDATA
+    ? path.join(home, '.config', 'VolktraEditor')
+    : obterDiretoriosUsuario({ platform, env, home }).config;
+  const perfil = path.join(pastaApp, 'janela');
   const primeira = !fs.existsSync(perfil);
-  fs.mkdirSync(perfil, { recursive: true });
-  // não deixar o Edge desse perfil rodando escondido depois de fechar a janela (senão "fechar" não fecha o programa)
+  fs.mkdirSync(perfil, { recursive: true, mode: 0o700 });
+  // Desativa execução em segundo plano para o perfil dedicado do aplicativo.
   const estado = path.join(perfil, 'Local State');
   try {
     const j = fs.existsSync(estado) ? JSON.parse(fs.readFileSync(estado, 'utf8')) : {};
-    if (j.background_mode?.enabled !== false) { j.background_mode = { enabled: false }; fs.writeFileSync(estado, JSON.stringify(j)); }
+    if (j.background_mode?.enabled !== false) {
+      j.background_mode = { enabled: false };
+      fs.writeFileSync(estado, JSON.stringify(j), { mode: 0o600 });
+    }
   } catch {}
-  const args = [`--app=${url}`, `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-features=Translate,msEdgeStartupBoost',
-    // janela minimizada/atrás de outra: sem isso o Edge segura o sinal da página (1 por minuto) e o programa fechava sozinho
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'];
+  const args = [
+    `--app=${url}`, `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check',
+    '--disable-features=Translate,msEdgeStartupBoost',
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
+  ];
   if (primeira) args.push('--window-size=1500,930');
-  const p = spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: false });
-  p.on('error', () => abrirNoNavegadorPadrao(url));
+  const p = spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: platform === 'win32' });
+  p.on('error', () => abrirNoNavegadorPadrao(url, { platform }));
   p.unref();
   return true;
-}
-export function abrirNoNavegadorPadrao(url) {
-  if (process.platform === 'win32') execFile('rundll32', ['url.dll,FileProtocolHandler', url], { windowsHide: true });
-  else execFile(process.platform === 'darwin' ? 'open' : 'xdg-open', [url]);
 }
 
 /**
@@ -65,35 +120,69 @@ export function criarVigia({ ocupado = () => null, aoFechar, log = () => {}, tol
   timer.unref?.();
   return {
     sinal() { ultimo = Date.now(); },
-    // a página está saindo (fechou ou recarregou): se não voltar a mandar sinal em ~5 s, fecha
     saiu() { ultimo = Date.now() - tolerancia + 8000; },
   };
 }
 
-/** ícone (V verde em fundo preto) em interface\icone.ico/.png — gerado com o ffmpeg e a fonte da biblioteca */
-export function garantirIcone({ RAIZ, ffmpeg }) {
-  const ico = path.join(RAIZ, 'interface', 'icone.ico'), png = path.join(RAIZ, 'interface', 'icone.png');
-  if (fs.existsSync(ico) && fs.existsSync(png)) return { ico, png };
-  const fonte = ['exo-2-900.ttf', 'russo-one-400.ttf', 'ariblk.ttf'].map((f) => path.join(RAIZ, 'fontes', f)).find((f) => fs.existsSync(f));
+/** Gera o ícone PNG; o ICO é mantido para o atalho do Windows. */
+export function garantirIcone({ RAIZ, ffmpeg, platform = process.platform }) {
+  const ico = path.join(RAIZ, 'interface', 'icone.ico');
+  const png = path.join(RAIZ, 'interface', 'icone.png');
+  if (platform === 'win32' && fs.existsSync(ico) && fs.existsSync(png)) return { ico, png };
+  if (platform !== 'win32' && fs.existsSync(png)) return { ico: null, png };
+  const fonte = ['exo-2-900.ttf', 'russo-one-400.ttf', 'ariblk.ttf']
+    .map((f) => path.join(RAIZ, 'fontes', f)).find((f) => fs.existsSync(f));
   if (!fonte) return null;
-  const f = fonte.replace(/\\/g, '/').replace(/:/g, '\\:');
+  const f = fonte.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
   const filtro = `color=c=0x050605:s=256x256,format=rgba,drawbox=x=10:y=10:w=236:h=236:color=0x22F23C@0.16:t=fill,`
     + `drawbox=x=10:y=10:w=236:h=236:color=0x22F23C@0.85:t=6,`
     + `drawtext=fontfile='${f}':text='V':fontsize=190:fontcolor=0x22F23C:x=(w-tw)/2:y=(h-th)/2+6:shadowcolor=0x22F23C@0.5:shadowx=0:shadowy=0`;
-  const r1 = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', filtro, '-frames:v', '1', png], { windowsHide: true });
+  const r1 = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', filtro, '-frames:v', '1', png], { windowsHide: platform === 'win32' });
   if (r1.status !== 0) return null;
+  if (platform !== 'win32') return { ico: null, png };
   const r2 = spawnSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', png, '-vf', 'scale=256:256', ico], { windowsHide: true });
   return r2.status === 0 ? { ico, png } : null;
 }
 
-/** atalho "VolktraEditor" na Área de Trabalho (abre minimizado: a janela do console some em 1 s) */
-export function criarAtalho({ RAIZ, ico }) {
-  if (process.platform !== 'win32') return null;
+function escaparDesktop(valor) {
+  return String(valor).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/%/g, '%%');
+}
+
+/** Cria atalho no menu do Linux ou na Área de Trabalho do Windows. */
+export function criarAtalho({
+  RAIZ, ico, platform = process.platform, env = process.env, home = os.homedir(),
+  execPath = process.execPath,
+} = {}) {
+  if (platform === 'linux') {
+    const dirs = obterDiretoriosUsuario({ platform, env, home });
+    const pasta = path.join(path.dirname(dirs.data), 'applications');
+    fs.mkdirSync(pasta, { recursive: true, mode: 0o755 });
+    const arquivo = path.join(pasta, 'volktra-editor.desktop');
+    const script = path.join(RAIZ, 'interface', 'servidor.mjs');
+    const linhas = [
+      '[Desktop Entry]',
+      'Version=1.0',
+      'Type=Application',
+      'Name=VolktraEditor',
+      'Comment=Editor de vídeos local',
+      `Exec="${escaparDesktop(execPath)}" "${escaparDesktop(script)}" --janela`,
+      `Path="${escaparDesktop(RAIZ)}"`,
+      `Icon=${ico || path.join(RAIZ, 'interface', 'icone.png')}`,
+      'Terminal=false',
+      'Categories=AudioVideo;Video;AudioVideoEditing;',
+      'StartupNotify=true',
+      '',
+    ];
+    fs.writeFileSync(arquivo, linhas.join('\\n'), { encoding: 'utf8', mode: 0o644 });
+    fs.chmodSync(arquivo, 0o644);
+    return arquivo;
+  }
+  if (platform !== 'win32') return null;
   const bat = path.join(RAIZ, 'Abrir VolktraEditor.bat');
   const ps = `$d=[Environment]::GetFolderPath('Desktop'); $l=Join-Path $d 'VolktraEditor.lnk';
 $s=(New-Object -ComObject WScript.Shell).CreateShortcut($l); $s.TargetPath=$env:VE_BAT; $s.WorkingDirectory=$env:VE_RAIZ;
 $s.WindowStyle=7; $s.Description='VolktraEditor'; if ($env:VE_ICO) { $s.IconLocation=$env:VE_ICO + ',0' }; $s.Save(); Write-Output $l`;
   const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', ps],
-    { encoding: 'utf8', windowsHide: true, env: { ...process.env, VE_BAT: bat, VE_RAIZ: RAIZ, VE_ICO: ico || '' } });
+    { encoding: 'utf8', windowsHide: true, env: { ...env, VE_BAT: bat, VE_RAIZ: RAIZ, VE_ICO: ico || '' } });
   return r.status === 0 ? r.stdout.trim() : null;
 }
