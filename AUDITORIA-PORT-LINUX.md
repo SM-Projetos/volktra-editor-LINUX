@@ -257,3 +257,21 @@ Também foi criado `motor/testes/plataforma.test.mjs` e o script `npm test` foi 
 **Limite desta entrega:** o módulo ainda não foi conectado aos consumidores existentes, como `interface/janela.mjs` e `interface/youtube/armazem.mjs`. Isso é intencional: primeiro estabelecemos e testamos a API isoladamente; a migração dos consumidores será feita em alterações menores, para evitar mudar caminhos de dados existentes sem estratégia de migração.
 
 Os testes foram escritos, mas não executados nesta etapa. A compatibilidade permanece não validada no Windows, Linux e macOS.
+
+
+### 9.1. Integração inicial dos diretórios — armazenamento YouTube
+
+**Estado: implementado e revisado estaticamente; testes não executados.**
+
+O módulo `interface/youtube/armazem.mjs` agora importa a camada central `motor/plataforma.mjs` e usa o diretório de dados da plataforma para localizar a pasta `youtube`.
+
+- Linux: `$XDG_DATA_HOME/VolktraEditor/youtube`; na ausência de XDG válido, `~/.local/share/VolktraEditor/youtube`.
+- Windows: mantém `%APPDATA%/VolktraEditor/youtube`.
+- Windows sem `APPDATA`: preserva também o fallback legado `~/.config/VolktraEditor/youtube`.
+- macOS: usa o diretório de dados calculado pela camada central.
+- `VOLKTRA_YT_DADOS`: continua tendo precedência para caminhos personalizados e testes.
+- A pasta continua sendo criada no momento em que `pastaDados()` é chamada; importar o módulo não cria diretórios.
+
+Foi adicionado `interface/youtube/testes/armazem.test.mjs` com três testes para seleção de caminho Linux, override personalizado e fallback XDG. O script `npm test` já inclui essa pasta de testes, portanto não precisou de alteração adicional.
+
+**Limite:** nenhum banco existente é movido. A abertura real do SQLite e a persistência de dados ainda precisam ser validadas em execução com Node 22.13 ou superior.
