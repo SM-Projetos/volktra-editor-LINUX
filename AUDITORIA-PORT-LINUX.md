@@ -289,6 +289,6 @@ O módulo `interface/youtube/armazem.mjs` agora usa a camada central `motor/plat
 
 A criação da pasta passou a solicitar permissão `0700` em sistemas POSIX. Essa opção não altera permissões de diretórios já existentes e é ignorada pelo Windows.
 
-Foi adicionado `interface/youtube/testes/diretorios.test.mjs` para cobrir XDG, fallback Linux, caminho personalizado e preservação do caminho Windows quando aplicável.
+A suíte existente `interface/youtube/testes/armazem.test.mjs` foi ampliada para cobrir XDG, fallback Linux, caminho personalizado e preservação do caminho Windows quando aplicável. Uma suíte duplicada inicialmente criada foi removida para evitar testes redundantes.
 
 **Limites:** os testes não foram executados. A preservação do caminho Windows foi coberta por um teste condicionado ao Windows, mas ainda não executado neste ambiente. A migração de bancos já existentes não é necessária para o caminho Windows padrão; instalações Linux anteriores ainda não existem como versão suportada. A área YouTube continua exigindo Node 22.13 ou superior conforme a implementação existente.
