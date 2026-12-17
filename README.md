@@ -11,6 +11,60 @@
 
 ---
 
+## Instalação experimental no Linux
+
+> **Atenção:** o port ainda está em desenvolvimento e não foi validado no CachyOS nem em outra distribuição. O script prepara dependências JavaScript e cria um atalho; não garante que todas as funções do aplicativo estejam operacionais.
+
+### Requisitos iniciais
+
+- Linux x86_64 recomendado para esta fase.
+- Node.js **22.13 ou superior** e npm.
+- Conexão com a internet para baixar dependências e o Chromium do Playwright.
+- FFmpeg, navegador e Claude Code podem ser necessários para funções específicas; esta etapa não instala esses programas do sistema.
+
+### Preparar
+
+Na pasta do repositório, execute:
+
+```bash
+bash ./instalar-linux.sh
+```
+
+O script:
+1. Confere sistema, Node.js e npm.
+2. Instala as versões do projeto usando `npm ci` e o lockfile existente.
+3. Tenta instalar Chromium gerenciado pelo Playwright.
+4. Executa `npm test` e interrompe a instalação se a suíte falhar.
+5. Tenta gerar ícone PNG e criar um atalho `.desktop` no menu de aplicativos do usuário.
+
+Não usa `sudo`, não instala pacotes do sistema e não baixa modelos Whisper. Se precisar de dependências nativas, instale-as manualmente com o gerenciador da sua distribuição e confira os avisos.
+
+### Iniciar
+
+Depois da preparação:
+
+```bash
+bash ./abrir-volktraeditor.sh
+```
+
+Ou use os comandos npm:
+
+```bash
+npm run setup:linux
+npm run start:linux
+```
+
+O registro de inicialização fica em `${XDG_CONFIG_HOME:-~/.config}/VolktraEditor/servidor.log`.
+
+### Limitações atuais
+
+- Não há validação completa do app no Linux/KDE/Wayland.
+- Renderização Playwright, WebGL, FFmpeg/NVENC, fontes, cofre de credenciais, seleção de arquivos, atualização e YouTube podem exigir etapas adicionais.
+- O instalador pode criar o atalho mesmo que recursos específicos ainda não funcionem; leia os avisos e a auditoria técnica.
+- O port não inclui uma licença própria do projeto; consulte a nota de licença no relatório de auditoria.
+
+---
+
 <div align="center">
 
 <img src="interface/logo.jpg" alt="VolktraEditor" width="180">
