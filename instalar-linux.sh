@@ -49,11 +49,10 @@ echo
 echo "Criando entrada .desktop no menu de aplicativos do usuário..."
 if node --input-type=module <<'NODE'
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { criarAtalho, garantirIcone } from './interface/janela.mjs';
 import { ffmpeg } from './motor/dependencias.mjs';
 
-const raiz = path.dirname(fileURLToPath(import.meta.url));
+const raiz = process.cwd();
 let icone = null;
 try { icone = garantirIcone({ RAIZ: raiz, ffmpeg: ffmpeg(), platform: 'linux' }); }
 catch (e) { console.warn('[AVISO] Não foi possível gerar o ícone PNG:', e.message); }
