@@ -42,3 +42,16 @@ test('YouTube usa o diretório de dados padrão quando XDG_DATA_HOME não existe
   assert.equal(resultado, path.join(raiz, '.local', 'share', 'VolktraEditor', 'youtube'));
   assert.equal(fs.statSync(resultado).isDirectory(), true);
 });
+
+test('YouTube preserva APPDATA no Windows', { skip: process.platform !== 'win32' }, (t) => {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'volktra-win-'));
+  t.after(() => fs.rmSync(raiz, { recursive: true, force: true }));
+  const appData = path.join(raiz, 'Roaming');
+  const resultado = pastaDados({
+    platform: 'win32',
+    home: raiz,
+    env: { APPDATA: appData },
+  });
+  assert.equal(resultado, path.join(appData, 'VolktraEditor', 'youtube'));
+  assert.equal(fs.statSync(resultado).isDirectory(), true);
+});
