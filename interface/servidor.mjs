@@ -42,7 +42,7 @@ const RAIZ = path.resolve(AQUI, '..');          // pasta principal do VolktraEdi
 const ARGS = process.argv.slice(2);
 const MODO_JANELA = ARGS.includes('--janela');
 if (MODO_JANELA && !ARGS.includes('--filho') && !ARGS.includes('--console')) {
-  fs.mkdirSync(PASTA_APP, { recursive: true });
+  fs.mkdirSync(PASTA_APP, { recursive: true, mode: 0o700 });
   const arqLog = path.join(PASTA_APP, 'servidor.log');
   try { if (fs.statSync(arqLog).size > 5_000_000) fs.truncateSync(arqLog, 0); } catch {}
   const fd = fs.openSync(arqLog, 'a');
