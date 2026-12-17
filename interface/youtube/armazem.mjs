@@ -17,7 +17,11 @@ export function pastaDados({
   platform = process.platform,
   home = os.homedir(),
 } = {}) {
+  const padraoWindowsSemAppData = platform === 'win32' && !env.APPDATA
+    ? path.join(home, '.config', 'VolktraEditor', 'youtube')
+    : null;
   const p = env.VOLKTRA_YT_DADOS
+    || padraoWindowsSemAppData
     || path.join(obterDiretoriosUsuario({ env, platform, home }).data, 'youtube');
   fs.mkdirSync(p, { recursive: true });
   return p;
