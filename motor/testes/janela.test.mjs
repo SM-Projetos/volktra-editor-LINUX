@@ -30,9 +30,12 @@ test('criarAtalho Linux cria entrada .desktop no diretório XDG applications', (
   t.after(() => fs.rmSync(raiz, { recursive: true, force: true }));
   const dados = path.join(raiz, 'dados do usuário');
   const app = path.join(raiz, 'Volktra Editor');
+  const icone = path.join(app, 'interface', 'icone.png');
+  fs.mkdirSync(path.dirname(icone), { recursive: true });
+  fs.writeFileSync(icone, 'png-de-teste');
   const arquivo = criarAtalho({
     RAIZ: app,
-    ico: path.join(app, 'interface', 'icone.png'),
+    ico: icone,
     platform: 'linux',
     env: { XDG_DATA_HOME: dados },
     home: raiz,
@@ -45,6 +48,7 @@ test('criarAtalho Linux cria entrada .desktop no diretório XDG applications', (
   assert.match(texto, /^Name=VolktraEditor$/m);
   assert.match(texto, /^Exec="\/usr\/bin\/node" ".+interface\/servidor\.mjs" --janela$/m);
   assert.match(texto, /^Path=.+Volktra Editor$/m);
+  assert.match(texto, /^Icon=.+interface\\/icone\\.png$/m);
   assert.match(texto, /^Terminal=false$/m);
   assert.equal(fs.statSync(arquivo).mode & 0o777, 0o644);
 });
