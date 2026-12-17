@@ -163,6 +163,7 @@ export function criarAtalho({
     fs.mkdirSync(pasta, { recursive: true, mode: 0o755 });
     const arquivo = path.join(pasta, 'volktra-editor.desktop');
     const script = path.join(RAIZ, 'interface', 'servidor.mjs');
+    const icone = ico || path.join(RAIZ, 'interface', 'icone.png');
     const linhas = [
       '[Desktop Entry]',
       'Version=1.0',
@@ -171,7 +172,7 @@ export function criarAtalho({
       'Comment=Editor de vídeos local',
       `Exec="${escaparArgumentoExec(execPath)}" "${escaparArgumentoExec(script)}" --janela`,
       `Path=${escaparValorDesktop(RAIZ)}`,
-      `Icon=${ico || path.join(RAIZ, 'interface', 'icone.png')}`,
+      ...(fs.existsSync(icone) ? [`Icon=${icone}`] : []),
       'Terminal=false',
       'Categories=AudioVideo;Video;AudioVideoEditing;',
       'StartupNotify=true',
