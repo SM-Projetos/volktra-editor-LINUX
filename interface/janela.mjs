@@ -166,7 +166,7 @@ export function criarAtalho({
       'Name=VolktraEditor',
       'Comment=Editor de vídeos local',
       `Exec="${escaparDesktop(execPath)}" "${escaparDesktop(script)}" --janela`,
-      `Path="${escaparDesktop(RAIZ)}"`,
+      `Path=${escaparDesktop(RAIZ)}`,
       `Icon=${ico || path.join(RAIZ, 'interface', 'icone.png')}`,
       'Terminal=false',
       'Categories=AudioVideo;Video;AudioVideoEditing;',
