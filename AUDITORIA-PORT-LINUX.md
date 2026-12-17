@@ -292,3 +292,31 @@ A criação da pasta passou a solicitar permissão `0700` em sistemas POSIX. Ess
 A suíte existente `interface/youtube/testes/armazem.test.mjs` foi ampliada para cobrir XDG, fallback Linux, caminho personalizado e preservação do caminho Windows quando aplicável. Uma suíte duplicada inicialmente criada foi removida para evitar testes redundantes.
 
 **Limites:** os testes não foram executados. A preservação do caminho Windows foi coberta por um teste condicionado ao Windows, mas ainda não executado neste ambiente. A migração de bancos já existentes não é necessária para o caminho Windows padrão; instalações Linux anteriores ainda não existem como versão suportada. A área YouTube continua exigindo Node 22.13 ou superior conforme a implementação existente.
+
+## 11. Integração da janela e do atalho Linux
+
+**Estado: implementação adicionada; testes automatizados escritos, mas ainda não executados.**
+
+O módulo `interface/janela.mjs` foi adaptado sem remover o caminho Windows:
+
+- O diretório principal do aplicativo passa a usar a camada `motor/plataforma.mjs`: XDG config no Linux, Application Support no macOS e APPDATA no Windows. O fallback Windows anterior para `~/.config/VolktraEditor` foi preservado quando APPDATA não existe.
+- No Linux, a descoberta procura Chromium, Chromium Browser, Google Chrome e Microsoft Edge no PATH. No macOS, também verifica os locais usuais dos aplicativos Chrome, Edge e Chromium.
+- O perfil isolado do navegador fica em `<diretório de configuração>/VolktraEditor/janela`; no Linux, a criação solicita permissão `0700`.
+- A abertura padrão de links usa `xdg-open` no Linux, `open` no macOS e mantém `rundll32` no Windows.
+- A geração de ícone mantém PNG para Linux/macOS e continua gerando ICO no Windows.
+- No Linux, `criarAtalho()` cria `volktra-editor.desktop` em `$XDG_DATA_HOME/applications` (ou `~/.local/share/applications`). A entrada executa o Node com `interface/servidor.mjs --janela`, define a raiz do projeto como diretório de trabalho e não abre terminal.
+- O instalador agora identifica a entrada .desktop como item do menu de aplicativos, em vez de informar incorretamente que criou um atalho na Área de Trabalho.
+- O servidor cria o diretório de configuração com permissão solicitada `0700`.
+
+Foi criado `motor/testes/janela.test.mjs`, coberto pelo script `npm test` existente, com verificações para descoberta de Chromium pelo PATH, ausência de navegador compatível e criação da entrada .desktop no diretório XDG.
+
+**Limites e validação pendente:**
+- Os testes não foram executados. A existência dos testes não é evidência de aprovação.
+- Ainda não foi iniciado Chromium/Chrome/Edge com `--app` em Linux.
+- Ainda não foi verificado se o KDE Plasma indexa e apresenta a entrada .desktop no menu após a instalação.
+- A geração do PNG depende de FFmpeg e de uma das fontes já presentes no projeto; ainda não foi testada no Linux.
+- A abertura via `xdg-open`, o comportamento da vigia ao fechar a janela e a ausência de processos órfãos precisam de validação real.
+- A regressão do fluxo Windows não foi executada.
+- O módulo trata Linux, Windows e macOS; outros sistemas continuam fora do escopo suportado.
+
+Esta etapa não altera a seleção de arquivos, o cofre de credenciais, o atualizador ou a renderização gráfica do Chromium. Esses continuam sendo trabalhos separados.
