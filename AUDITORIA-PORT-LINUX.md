@@ -321,3 +321,35 @@ Foi criado `motor/testes/janela.test.mjs`, coberto pelo script `npm test` existe
 - O módulo trata Linux, Windows e macOS; outros sistemas continuam fora do escopo suportado.
 
 Esta etapa não altera a seleção de arquivos, o cofre de credenciais, o atualizador ou a renderização gráfica do Chromium. Esses continuam sendo trabalhos separados.
+
+## 12. Scripts experimentais de instalação e inicialização Linux
+
+**Estado: scripts adicionados ao repositório; execução ainda não validada no Linux.**
+
+Arquivos adicionados:
+
+- `instalar-linux.sh`: verifica que está em Linux, exige Node.js 22.13+ e npm, usa `npm ci` com o lockfile já versionado, tenta instalar Chromium do Playwright, executa `npm test` e tenta criar ícone PNG e atalho `.desktop`.
+- `abrir-volktraeditor.sh`: verifica Node.js 22.13+, confirma a existência de `node_modules`, entra na raiz do projeto e inicia `interface/servidor.mjs --janela`.
+- `package.json`: acrescenta `npm run setup:linux` e `npm run start:linux`.
+- `README.md`: documenta a preparação e inicialização experimental.
+
+**Decisões de segurança e escopo:**
+
+- Os scripts não usam `sudo` nem executam comandos do gerenciador de pacotes do sistema.
+- Não instalam automaticamente FFmpeg, drivers, Claude Code ou outras ferramentas do sistema.
+- Não baixam os modelos Whisper; a etapa de instalação é limitada às dependências npm e ao Chromium Playwright.
+- O instalador não gera lockfile novo nem altera versões: se `package-lock.json` estiver ausente, interrompe.
+- Se `npm test` falhar, interrompe a instalação antes de criar o atalho.
+- Se o download do Chromium Playwright falhar, registra aviso e continua, pois a janela principal pode abrir com navegador do sistema; recursos que dependam do Playwright podem ficar indisponíveis.
+- O script de inicialização não afirma que o port está funcional; apenas inicia o servidor se as verificações mínimas passarem.
+
+**Validação pendente:**
+
+- Nenhum script foi executado no CachyOS ou em outra distribuição Linux.
+- Não foi confirmado que `npm ci` conclui com sucesso em Linux ou que todos os módulos nativos instalem corretamente.
+- Não foi confirmado que o Chromium Playwright inicia e renderiza os recursos usados pelo projeto.
+- Não foi confirmado que o atalho é exibido pelo KDE Plasma nem que sua execução abre a interface.
+- FFmpeg, codecs, fontes, credenciais, seleção de arquivos, atualização e recursos YouTube continuam fora da validação desta etapa.
+- O script de instalação não é ainda um instalador de distribuição completo: ele prepara o ambiente Node e cria uma entrada de menu, sem resolver todas as dependências nativas.
+
+Esta implementação é experimental. Não publique nem descreva como versão Linux pronta para uso antes de executar a instalação e os testes no sistema alvo.
