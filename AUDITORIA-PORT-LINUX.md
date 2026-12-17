@@ -239,3 +239,21 @@ Esta auditoria não executou:
 - atualização automática no Linux.
 
 Também não foi feita uma revisão linha a linha de todos os módulos do repositório. A análise concentrou-se nos pontos de entrada, dependências, instalador, servidor, armazenamento, diálogos, navegador, renderização e documentação de arquitetura. A implementação deve começar somente depois de tratar os bloqueios e confirmar o ambiente de teste.
+
+
+## 9. Progresso da implementação — fundação multiplataforma
+
+**Estado: implementado; testes ainda não executados.**
+
+Foi criado `motor/plataforma.mjs`, sem efeitos colaterais na importação, com:
+- identificação de Windows, Linux e macOS;
+- cálculo dos diretórios de configuração, dados, cache e estado do usuário;
+- respeito a `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` e `XDG_STATE_HOME` absolutos no Linux;
+- fallback para os diretórios padrão quando uma variável XDG estiver ausente ou for relativa;
+- criação explícita e opcional dos diretórios, com permissão padrão restrita ao usuário.
+
+Também foi criado `motor/testes/plataforma.test.mjs` e o script `npm test` foi ampliado para incluir essa nova suíte.
+
+**Limite desta entrega:** o módulo ainda não foi conectado aos consumidores existentes, como `interface/janela.mjs` e `interface/youtube/armazem.mjs`. Isso é intencional: primeiro estabelecemos e testamos a API isoladamente; a migração dos consumidores será feita em alterações menores, para evitar mudar caminhos de dados existentes sem estratégia de migração.
+
+Os testes foram escritos, mas não executados nesta etapa. A compatibilidade permanece não validada no Windows, Linux e macOS.
