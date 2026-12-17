@@ -102,7 +102,7 @@ if (process.platform === 'win32') {
 }
 const doKit = sincronizarFontes();
 if (doKit) ok(`${doKit} fontes do Kit Premium copiadas`);
-const qtd = fs.readdirSync(PASTA_FONTES).filter((f) => /\\.(ttf|otf)$/i.test(f)).length;
+const qtd = fs.readdirSync(PASTA_FONTES).filter((f) => /\.(ttf|otf)$/i.test(f)).length;
 ok(`${qtd} fontes na biblioteca`);
 
 
