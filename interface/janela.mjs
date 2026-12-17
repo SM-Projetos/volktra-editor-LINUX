@@ -149,7 +149,7 @@ function escaparArgumentoExec(valor) {
 }
 
 function escaparValorDesktop(valor) {
-  return String(valor).replace(/\\/g, '\\\\').replace(/[\\r\\n]/g, '');
+  return String(valor).replace(/\\/g, '\\\\').replace(/[\r\n]/g, '');
 }
 
 /** Cria atalho no menu do Linux ou na Área de Trabalho do Windows. */
@@ -177,7 +177,7 @@ export function criarAtalho({
       'StartupNotify=true',
       '',
     ];
-    fs.writeFileSync(arquivo, linhas.join('\\n'), { encoding: 'utf8', mode: 0o644 });
+    fs.writeFileSync(arquivo, linhas.join('\n'), { encoding: 'utf8', mode: 0o644 });
     fs.chmodSync(arquivo, 0o644);
     return arquivo;
   }
