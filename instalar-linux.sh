@@ -4,6 +4,8 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
+chmod +x "$ROOT/instalar-linux.sh" "$ROOT/abrir-volktraeditor.sh"
+
 erro() { printf '\n[ERRO] %s\n' "$*" >&2; exit 1; }
 aviso() { printf '[AVISO] %s\n' "$*"; }
 ok() { printf '[OK] %s\n' "$*"; }
