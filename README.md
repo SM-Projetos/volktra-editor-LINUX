@@ -1,3 +1,16 @@
+> [!NOTE]
+> ## VolktraEditor para Linux — port em desenvolvimento
+>
+> Este repositório é um fork do [VolktraEditor original](https://github.com/o-dev-oculto/volktra-editor), dedicado ao trabalho de portar o projeto para **Linux**.
+>
+> 🚧 **O port está em fase inicial e em desenvolvimento.** O objetivo é adaptar a instalação, as dependências, a integração com navegador e GPU, o processamento de vídeo e os componentes específicos do Windows para permitir a execução nativa no Linux, preservando o máximo possível das funcionalidades originais.
+>
+> **Status:** ainda não representa uma versão Linux pronta para uso. A compatibilidade não foi concluída nem validada; os recursos, instaladores e instruções apresentados abaixo descrevem principalmente o projeto original e podem depender de componentes exclusivos do Windows.
+>
+> As alterações desta cópia serão voltadas à compatibilidade Linux. A versão original para Windows permanece no repositório do projeto de origem.
+
+---
+
 <div align="center">
 
 <img src="interface/logo.jpg" alt="VolktraEditor" width="180">
