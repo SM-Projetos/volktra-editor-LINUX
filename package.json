@@ -10,7 +10,7 @@
   "scripts": {
     "interface": "node interface/servidor.mjs",
     "verificar": "node motor/instalar.mjs",
-    "test": "node --test interface/youtube/testes"
+    "test": "node --test interface/youtube/testes motor/testes"
   },
   "dependencies": {
     "@huggingface/transformers": "3.8.1",
