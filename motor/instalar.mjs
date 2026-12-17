@@ -101,14 +101,16 @@ if (cl.status === 0 && /\d+\.\d+/.test(cl.stdout)) ok(`Claude Code ${cl.stdout.t
 else aviso('Claude Code não encontrado. Sem ele dá para usar a interface e o aprimorador de voz, mas não editar os vídeos.');
 
 // ------------------------------------------------------------------ 7. Atalho (abre como programa, em janela própria)
-etapa('7. Atalho na Área de Trabalho');
+etapa('7. Atalho do aplicativo');
 try {
   const { garantirIcone, criarAtalho, acharNavegador } = await import('../interface/janela.mjs');
   const icone = garantirIcone({ RAIZ, ffmpeg: ffmpeg() });
   const lnk = criarAtalho({ RAIZ, ico: icone?.ico });
-  if (lnk) ok('Atalho "VolktraEditor" criado na Área de Trabalho (abre em janela própria, como programa)');
+  if (lnk && process.platform === 'linux') ok(`Entrada "VolktraEditor" criada no menu de aplicativos (${lnk})`);
+  else if (lnk) ok('Atalho "VolktraEditor" criado na Área de Trabalho (abre em janela própria, como programa)');
+  else if (process.platform === 'linux') aviso('Não consegui criar a entrada .desktop no menu de aplicativos. Inicie com: node interface/servidor.mjs --janela');
   else aviso('Não consegui criar o atalho na Área de Trabalho. Use o "Abrir VolktraEditor.bat".');
-  if (!acharNavegador()) aviso('Edge/Chrome não encontrado: o VolktraEditor vai abrir no navegador padrão, numa aba.');
+  if (!acharNavegador()) aviso('Chromium/Chrome/Edge não encontrado: o VolktraEditor vai abrir no navegador padrão.');
 } catch (e) { aviso('Atalho: ' + e.message); }
 
 // ------------------------------------------------------------------ resumo
