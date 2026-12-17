@@ -28,9 +28,11 @@ import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { obterDiretoriosUsuario } from './plataforma.mjs';
 
 export const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const PASTA_APP = path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'VolktraEditor');
+// Mantém APPDATA no Windows e respeita XDG_DATA_HOME no Linux.
+export const PASTA_APP = obterDiretoriosUsuario().data;
 export const PASTA_ATU = path.join(PASTA_APP, 'atualizacao');
 // manifesto publicado no site do VolktraEditor (o empacotar.mjs gera em pacote\site\atualizacao\)
 export const URL_ATUALIZACAO = process.env.VOLKTRA_URL_ATUALIZACAO || 'https://volktra-editor-web-page.pages.dev/atualizacao/atualizacao.json';
@@ -222,9 +224,17 @@ function bibliotecasMudaram(localLock, novoLock) {
   return !a || !b || a !== b;
 }
 
+export function comandoNpm(platform = process.platform) {
+  return platform === 'win32' ? { comando: 'npm.cmd', shell: true } : { comando: 'npm', shell: false };
+}
+
 function rodarNpm(raiz, log) {
   log('As bibliotecas mudaram: instalando (npm ci). Precisa de internet, pode levar alguns minutos...');
-  const r = spawnSync('npm.cmd', ['ci', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: raiz, stdio: 'inherit', shell: true, windowsHide: false });
+  const { comando, shell } = comandoNpm();
+  const r = spawnSync(comando, ['ci', '--no-audit', '--no-fund', '--loglevel=error'], {
+    cwd: raiz, stdio: 'inherit', shell, windowsHide: process.platform === 'win32',
+  });
+  if (r.error) log('Não consegui iniciar npm: ' + r.error.message);
   return r.status === 0;
 }
 
@@ -282,7 +292,7 @@ export function aplicar({ log = console.log, npm = true } = {}) {
   let dependencias = null;
   if (precisaNpm) {
     dependencias = npm ? rodarNpm(raiz, log) : false;
-    if (!dependencias) log('ATENÇÃO: as bibliotecas não foram instaladas. Rode o "Instalar VolktraEditor.bat" antes de abrir o programa.');
+    if (!dependencias) log(process.platform === 'linux' ? 'ATENÇÃO: as bibliotecas não foram instaladas. Rode ./instalar-linux.sh antes de abrir o programa.' : 'ATENÇÃO: as bibliotecas não foram instaladas. Rode o instalador do VolktraEditor antes de abrir o programa.');
   }
 
   // guarda a cópia original desta versão (para comparar na próxima atualização) e limpa o que sobrou
@@ -360,6 +370,26 @@ function janelaWindows(tipo) {
   try { return execFileSync('powershell.exe', ['-STA', '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', '[Console]::OutputEncoding = [Text.Encoding]::UTF8; ' + script], { encoding: 'utf8' }).trim() || null; }
   catch { return null; }
 }
+
+function janelaLinux(tipo) {
+  const titulo = tipo === 'pasta' ? 'Escolha a instalação antiga do VolktraEditor' : 'Escolha o pacote ZIP do VolktraEditor';
+  const opcoes = tipo === 'pasta'
+    ? [['kdialog', ['--title', titulo, '--getexistingdirectory', os.homedir()]], ['zenity', ['--file-selection', '--directory', '--title', titulo]]]
+    : [['kdialog', ['--title', titulo, '--getopenfilename', os.homedir(), 'Pacote VolktraEditor (*.zip)']], ['zenity', ['--file-selection', '--title', titulo, '--file-filter=Pacote VolktraEditor | *.zip']]];
+  for (const [comando, args] of opcoes) {
+    const r = spawnSync(comando, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], shell: false });
+    if (!r.error && r.status === 0 && r.stdout.trim()) return r.stdout.trim();
+  }
+  return null;
+}
+
+async function escolherCaminho(tipo) {
+  const selecionado = process.platform === 'win32' ? janelaWindows(tipo) : process.platform === 'linux' ? janelaLinux(tipo) : null;
+  if (selecionado) return selecionado;
+  const exemplo = tipo === 'pasta' ? '/caminho/para/VolktraEditor' : '/caminho/para/VolktraEditor-x.y.z.zip';
+  const digitado = await pergunta('Não consegui abrir um seletor gráfico. Digite o caminho completo (ou Enter para cancelar):\n' + exemplo + '\n> ');
+  return digitado ? path.resolve(digitado.replace(/^['\"]|['\"]$/g, '')) : null;
+}
 async function esperarFechar() {
   while (await programaAberto()) {
     console.log('\n O VolktraEditor está aberto. Feche a janela dele e espere uns 30 segundos.');
@@ -381,9 +411,9 @@ async function assistente() {
   if (ehPacoteNovo) {
     console.log(`\n Este é o pacote da versão ${versaoDe(RAIZ)}. Agora escolha a pasta onde o VolktraEditor que você já usa está instalado.`);
     await pergunta(' Aperte Enter para abrir a janela de escolher a pasta... ');
-    raiz = janelaWindows('pasta');
+    raiz = await escolherCaminho('pasta');
     if (!raiz) { console.log(' Nenhuma pasta escolhida.'); return 1; }
-    if (lerJson(path.join(raiz, 'package.json'))?.name !== NOME_PACOTE) { console.log(` A pasta ${raiz} não tem o VolktraEditor instalado (procure a que tem "Abrir VolktraEditor.bat" e a pasta projetos).`); return 1; }
+    if (lerJson(path.join(raiz, 'package.json'))?.name !== NOME_PACOTE) { console.log(` A pasta ${raiz} não tem o VolktraEditor instalado (procure o arquivo de inicialização e a pasta projetos).`); return 1; }
     if (path.resolve(raiz) === path.resolve(RAIZ)) { console.log(' Essa é a pasta deste pacote. Escolha a instalação antiga.'); return 1; }
     await esperarFechar();
     prep = preparar({ pasta: RAIZ, raiz, origem: 'pacote extraído' });
@@ -402,7 +432,7 @@ async function assistente() {
         } else console.log(` Você já tem a versão mais nova (${v.instalada}).`);
       } catch (e) { console.log(' ' + e.message); }
       if (!prep && await sim('\n Você tem o arquivo .zip da versão nova no computador? Escolher o arquivo?')) {
-        const zip = janelaWindows('zip');
+        const zip = await escolherCaminho('zip');
         if (!zip) { console.log(' Nenhum arquivo escolhido.'); return 1; }
         prep = preparar({ zip, origem: 'arquivo' });
       }
@@ -439,14 +469,14 @@ async function principal() {
     } catch (e) { console.log('\n' + e.message); codigo = 1; }
     if (tem('reabrir')) {
       if (codigo) await pergunta('\n Aperte Enter para abrir o VolktraEditor... ');
-      const p = spawn(process.execPath, [path.join(RAIZ, 'interface', 'servidor.mjs'), '--janela'], { cwd: RAIZ, detached: true, stdio: 'ignore', windowsHide: true });
+      const p = spawn(process.execPath, [path.join(RAIZ, 'interface', 'servidor.mjs'), '--janela'], { cwd: RAIZ, detached: true, stdio: 'ignore', windowsHide: process.platform === 'win32' });
       p.unref();
       console.log('Abrindo o VolktraEditor...');
       await esperar(1500);
     }
     return codigo;
   }
-  console.log('Uso: node motor\\atualizar.mjs --verificar | --assistente | --zip ARQ.zip | --aplicar');
+  console.log('Uso: node motor/atualizar.mjs --verificar | --assistente | --zip ARQ.zip | --aplicar');
   return 0;
 }
 
