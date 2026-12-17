@@ -328,7 +328,7 @@ Esta etapa não altera a seleção de arquivos, o cofre de credenciais, o atuali
 
 Arquivos adicionados:
 
-- `instalar-linux.sh`: verifica que está em Linux, exige Node.js 22.13+ e npm, usa `npm ci` com o lockfile já versionado, tenta instalar Chromium do Playwright, executa `npm test` e tenta criar ícone PNG e atalho `.desktop`.
+- `instalar-linux.sh`: verifica que está em Linux, exige Node.js 22.13+ e npm, marca os dois scripts como executáveis quando é iniciado via `bash`, usa `npm ci` com o lockfile já versionado, tenta instalar Chromium do Playwright, executa `npm test` e tenta criar ícone PNG e atalho `.desktop`.
 - `abrir-volktraeditor.sh`: verifica Node.js 22.13+, confirma a existência de `node_modules`, entra na raiz do projeto e inicia `interface/servidor.mjs --janela`.
 - `package.json`: acrescenta `npm run setup:linux` e `npm run start:linux`.
 - `README.md`: documenta a preparação e inicialização experimental.
