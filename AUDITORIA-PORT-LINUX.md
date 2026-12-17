@@ -353,3 +353,18 @@ Arquivos adicionados:
 - O script de instalação não é ainda um instalador de distribuição completo: ele prepara o ambiente Node e cria uma entrada de menu, sem resolver todas as dependências nativas.
 
 Esta implementação é experimental. Não publique nem descreva como versão Linux pronta para uso antes de executar a instalação e os testes no sistema alvo.
+
+
+## 13. Atualizador de versões — adaptação Linux implementada, validação pendente
+
+Arquivos alterados no branch `linux-port`:
+
+- `motor/atualizar.mjs`: estado e backups passam a usar o diretório de dados definido por `obterDiretoriosUsuario()`, respeitando `XDG_DATA_HOME` no Linux e mantendo `APPDATA` no Windows.
+- Instalação de dependências usa `npm` sem shell no Linux/macOS e mantém `npm.cmd` com shell no Windows.
+- O seletor de pastas/ZIP preserva PowerShell/Windows Forms no Windows e tenta `kdialog` (KDE) e depois `zenity` no Linux. Se nenhum seletor existir, permite digitar o caminho completo no terminal. O cancelamento explícito de um seletor não abre outro diálogo.
+- Reabertura do servidor após atualização usa `windowsHide` apenas no Windows.
+- Mensagens de erro/instrução não exigem mais o instalador `.bat` no caminho Linux.
+
+Novo teste: `motor/testes/atualizador-linux.test.mjs`, cobrindo seleção do comando npm por plataforma e diretórios XDG.
+
+**Limite da evidência:** alterações e testes foram publicados no GitHub, mas não foram executados nesta sessão. A integração real com kdialog/zenity, atualização de uma instalação existente, recuperação de backup, execução de `npm ci` e regressão Windows continuam pendentes de teste. Não considerar o atualizador validado no CachyOS.
