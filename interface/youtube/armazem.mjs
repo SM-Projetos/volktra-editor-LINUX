@@ -5,10 +5,20 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { obterDiretoriosUsuario } from '../../motor/plataforma.mjs';
 
-export function pastaDados() {
-  const p = process.env.VOLKTRA_YT_DADOS
-    || path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'VolktraEditor', 'youtube');
+/**
+ * Retorna e cria a pasta de dados do módulo YouTube.
+ * VOLKTRA_YT_DADOS mantém precedência para testes e instalações personalizadas.
+ * A opção de injeção permite testar caminhos sem alterar o ambiente do processo.
+ */
+export function pastaDados({
+  env = process.env,
+  platform = process.platform,
+  home = os.homedir(),
+} = {}) {
+  const p = env.VOLKTRA_YT_DADOS
+    || path.join(obterDiretoriosUsuario({ env, platform, home }).data, 'youtube');
   fs.mkdirSync(p, { recursive: true });
   return p;
 }
