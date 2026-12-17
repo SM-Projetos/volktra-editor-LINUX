@@ -184,3 +184,22 @@ Ao concluir cada tarefa, informe:
 - **Commit:** hash e mensagem, se foi criado.
 
 Nunca diga que algo funciona se apenas escreveu o código. Nunca invente saída de terminal, teste, versão instalada ou resultado de GPU.
+
+
+## 10. Atualizações do projeto original — integração controlada
+
+O fork deve continuar sendo **uma versão focada em Linux**. Não tente transformá-lo em uma distribuição multiplataforma nem remover o port para aproximá-lo do upstream Windows.
+
+Antes de integrar qualquer atualização do projeto original, leia e siga `ESTRATEGIA-ATUALIZACOES-UPSTREAM.md`. Regras obrigatórias:
+
+- Nunca copie o upstream por cima do fork nem faça merge automático diretamente em `linux-port`.
+- Atualize o remoto upstream e compare commits/diffs antes de integrar.
+- Faça cada sincronização em uma branch temporária criada a partir de `linux-port`.
+- Revise mudanças e conflitos arquivo por arquivo, com atenção a instalador, paths, XDG, processos, browser/Playwright, FFmpeg/GPU, credenciais, banco, atualizador e arquivos de usuário.
+- Preserve funcionalidades próprias do fork e adapte novidades upstream para Linux; não escolha automaticamente “ours” ou “theirs”.
+- Prefira módulos Linux isolados e commits pequenos para reduzir conflitos futuros. Evite refatorações/renomeações em massa sem necessidade comprovada.
+- Só integre e publique depois da revisão, testes aplicáveis e registro explícito do que não foi testado. Não declare validação Linux se não houve execução real.
+- Nunca reescreva histórico publicado, use force-push ou descarte mudanças do usuário como parte da sincronização.
+- Registre o SHA upstream incorporado, novidades recebidas, adaptações, conflitos, testes e pendências no relatório da rodada; atualize auditoria/changelog se necessário.
+
+A prioridade é manter a versão Linux funcional e independente, recebendo seletivamente correções e melhorias úteis do original sem perder recursos próprios.
