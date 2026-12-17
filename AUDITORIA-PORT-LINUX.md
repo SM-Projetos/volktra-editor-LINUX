@@ -312,9 +312,10 @@ Foi criado `motor/testes/janela.test.mjs`, coberto pelo script `npm test` existe
 
 **Limites e validação pendente:**
 - Os testes não foram executados. A existência dos testes não é evidência de aprovação.
+- A consulta ao histórico de GitHub Actions da branch `linux-port` retornou zero execuções; portanto, não há evidência de CI executando essa suíte.
 - Ainda não foi iniciado Chromium/Chrome/Edge com `--app` em Linux.
 - Ainda não foi verificado se o KDE Plasma indexa e apresenta a entrada .desktop no menu após a instalação.
-- A geração do PNG depende de FFmpeg e de uma das fontes já presentes no projeto; ainda não foi testada no Linux.
+- A geração do PNG depende de FFmpeg e de uma das fontes já presentes no projeto; ainda não foi testada no Linux. Se o arquivo de ícone não existir, a entrada .desktop é criada sem a chave `Icon`.
 - A abertura via `xdg-open`, o comportamento da vigia ao fechar a janela e a ausência de processos órfãos precisam de validação real.
 - A regressão do fluxo Windows não foi executada.
 - O módulo trata Linux, Windows e macOS; outros sistemas continuam fora do escopo suportado.
